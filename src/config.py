@@ -1,5 +1,66 @@
-import getpass
-username = getpass.getuser() 
+from pathlib import Path
+
+# Folder Structure. All paths are relative to the repo root (the parent of src/)
+REPO_ROOT = Path(__file__).resolve().parent.parent
+INPUTS = REPO_ROOT / "data" / "inputs"      # everything you download or receive; never written by the code
+INTERIM = REPO_ROOT / "data" / "interim"    # made by the code, safe to delete
+OUTPUTS = REPO_ROOT / "data" / "outputs"    # final tables and maps
+LOOKUPS = REPO_ROOT / "lookups"             # small reference tables kept in git
+
+
+############################## EDIT FOR YOUR PROJECT ##############################
+
+# Sites download: data/inputs/<SITES_DATE>_sites/ holding the EnviroStorCleanupSites and
+# GeoTrackerDownload folders exactly as they unzip. SITES_DATE is the download date as MMDDYYYY.
+SITES_DATE = "02092024"
+
+# Spatial settings. CRS_PROJ must be a projected CRS in feet, because every distance below is in feet.
+CRS_PROJ = "EPSG:6420"      # NAD83(HARN) / California zone 3, units = US feet
+BUFFER_FT = 5280            # sites within this distance of the project area are kept (1 mile)
+CLIP_MARGIN_FT = 5280       # layers are kept this far beyond the buffer; must exceed the largest scored distance
+
+# Site types left out
+EXCLUDE_SITE_TYPES = ["Non-Case Information", "Sampling Point - Public", "Single-Walled UST"]
+
+# Where each map layer comes from. A source is a shapefile or GeoJSON:
+#     {"path": INPUTS / "schools.shp"}
+# or one layer of a geodatabase:
+#     {"path": INPUTS / "MyData.gdb", "layer": "Schools"}
+# Add "crs": "EPSG:xxxx" only if the file does not store its own coordinate system.
+# To see what a file holds (layers, coordinate system, fields): python layers.py <path>
+INPUTS_GDB = INPUTS / "Inputs_Final.gdb"
+
+# The project area polygon(s). "name_field" is the column naming each community (leave it out if there is none).
+PROJECT_AREA = {"path": INPUTS_GDB, "layer": "ProjectArea_Project", "name_field": "name"}
+
+# One entry per factor. "field" is the column the factor reads. Delete an entry (and the factor's line in
+# factor_category below) if your project does not have that layer.
+LAYERS = {
+    "svi": {"path": INPUTS_GDB, "layer": "BlockGroup_SVI_BayArea_Project", "field": "RPL_THEMES"},   # CDC percentile, 0-1
+    "stormwater": {"path": INPUTS_GDB, "layer": "BSPolyDissolved_integer_Project"},                  # any polygon = flooding
+    "groundwater": {"path": INPUTS_GDB, "layer": "San_Mateo_mhhw_noghb_slr0p00m_Kh0p1mday_wtbins_Project", "field": "wtdepth"},
+    "school": {"path": INPUTS_GDB, "layer": "Landmarks_School_Project"},
+    "residential": {"path": INPUTS_GDB, "layer": "AllResidentialZones_Project"},
+    "green_space": {"path": INPUTS_GDB, "layer": "Landmarks_Park_Project"},
+    "opportunity_zone": {"path": INPUTS_GDB, "layer": "FnlOZTracts_Project"},
+    # Coastal flooding (Our Coast Our Future, present day = slr000), one flood-hazard shapefile per scenario
+    "coastal_w000": {"path": INPUTS / "flooding" / "v2.1" / "sfb_fldhazd_slr000_w000.shp"},
+    "coastal_w001": {"path": INPUTS / "flooding" / "v2.1" / "sfb_fldhazd_slr000_w001.shp"},
+    "coastal_w020": {"path": INPUTS / "flooding" / "v2.1" / "sfb_fldhazd_slr000_w020.shp"},
+    "coastal_w100": {"path": INPUTS / "flooding" / "v2.1" / "sfb_fldhazd_slr000_w100.shp"},
+}
+
+# Baselines from the original Excel/GIS analysis. Only used by qaqc_sites.py, not by the main run.
+original_sites_csv = INPUTS / "baseline" / "Site_data_428.csv"
+gis_factor_results_csv = INPUTS / "baseline" / "GIS_factor_results.csv"
+
+############################## END OF PROJECT SETTINGS ##############################
+
+
+# Derived paths
+SITES_FOLDER = INPUTS / f"{SITES_DATE}_sites"
+INTERIM_GPKG = INTERIM / "layers.gpkg"      # every layer above, in CRS_PROJ, cut down to the study area
+qaqc_folder = OUTPUTS / "qaqc"
 
 class SiteColumns:
     SITE_NAME = 'SITE NAME'
@@ -28,29 +89,94 @@ class SiteColumns:
 
 sc = SiteColumns()
 Envirostor_folder = "EnviroStorCleanupSites"
-Envirostor_columns = ['PROJECT_NAME', 'ADDRESS', 'CITY', 'STATE', 'ZIP', 'COUNTY', 'SITE_TYPE', 'SITE_TYPE_DETAILED', 'ACRES', 'APN', 'NATIONAL_PRIORITIES_LIST', 'REGULATORY_AGENCIES_INVOLVED', 'LEAD_AGENCY', 'PROJECT_MANAGER', 'SUPERVISOR', 'DIVISION_BRANCH', 'ENVIROSTOR_ID', 'SITE_CODE', 'ASSEMBLY', 'SENATE', 'CONGRESSIONAL_DISTRICT', 'SPECIAL_PROGRAM', 'STATUS', 'STATUS_DATE', 'PAST_USES', 'POTENTIAL_COC', 'CONFIRMED_COC', 'POTENTIAL_MEDIA_AFFECTED', 'RESTRICTED_USE', 'SITE_MGMT_REQ', 'FUNDING', 'LATITUDE', 'LONGITUDE']
 Envirostor_columns_mapping = {
     'PROJECT_NAME': sc.SITE_NAME,
 'ENVIROSTOR_ID': sc.GLOBAL_ID,
 'POTENTIAL_COC': sc.POTENTIAL_CONTAMINANT,
 'POTENTIAL_MEDIA_AFFECTED': sc.POTENTIAL_MEDIA,
 }
-Envirostor_columns_to_use = SiteColumns.ALL
+Envirostor_columns_to_use = sc.ALL
 
 
 Geotracker_folder = "GeoTrackerDownload"
-Geotracker_columns = ['GLOBAL_ID', 'BUSINESS_NAME', 'STREET_NUMBER', 'STREET_NAME', 'CITY', 'STATE', 'ZIP', 'COUNTY', 'EPA_REGION', 'LATITUDE', 'LONGITUDE', 'COORDINATE_SOURCE', 'CASE_TYPE', 'STATUS', 'STATUS_DATE', 'CUF_CASE', 'LEAD_AGENCY', 'CASE MANAGER', 'LOCAL_AGENCY', 'RB_CASE_NUMBER', 'LOC_CASE_NUMBER', 'FILE_LOCATION', 'POTENTIAL_CONTAMINANTS_OF_CONCERN', 'QUANTITY_RELEASED_GALLONS', 'POTENTIAL_MEDIA_OF_CONCERN', 'SITE_HISTORY', 'BEGIN_DATE', 'LEAK_REPORTED_DATE', 'HOW_DISCOVERED', 'HOW_DISCOVERED_DESCRIPTION', 'DISCHARGE_SOURCE', 'DISCHARGE_CAUSE', 'STOP_METHOD', 'STOP_DESCRIPTION', 'NO_FURTHER_ACTION_DATE', 'CALWATER_WATERSHED_NAME', 'DWR_GROUNDWATER_SUBBASIN_NAME', 'DISADVANTAGED_COMMUNITY', 'CALENVIROSCREEN3_SCORE', 'CALENVIROSCREEN4_SCORE', 'MILITARY_DOD_SITE', 'FACILITY_PROJECT_SUBTYPE', 'RWQCB_REGION']
 Geotracker_columns_mapping = {
     'BUSINESS_NAME': sc.SITE_NAME,
     'CASE_TYPE': sc.SITE_TYPE,
     'POTENTIAL_CONTAMINANTS_OF_CONCERN': sc.POTENTIAL_CONTAMINANT,
     'POTENTIAL_MEDIA_OF_CONCERN': sc.POTENTIAL_MEDIA,
 }
-Geotracker_columns_to_use = SiteColumns.ALL
+Geotracker_columns_to_use = sc.ALL
 
-sites_folder = "sites.txt"
-data_folder = f"/Users/{username}/Desktop/Stanford/2026/cleanup-sites-prioritization/data"
+sites_file = "sites.txt"
 
-AOI_file = 'SMC_boundaries.geojson'
 
-Juris_file = 'JURIS_BOUNDARIES.geojson'
+## Score tables (normalized scores, 0 to 1). Edit here to change how factors are scored.
+# Coastal flooding: (scenario, layer in LAYERS, score). Listed most to least frequent flooding.
+coastal_scenarios = [("MHHW", "coastal_w000", 1.00), ("Annual storm", "coastal_w001", 0.75),
+                     ("5% AEP", "coastal_w020", 0.50), ("1% AEP", "coastal_w100", 0.25)]
+
+# Factors scored by distance to the nearest polygon of the layer with the same name in LAYERS.
+distance_factors = ["school", "residential", "green_space", "opportunity_zone"]
+
+# Distance factors: (max distance in feet, normalized score). Beyond the last row = 0.
+distance_scores = [(0, 1.0), (250, 0.8), (500, 0.6), (1000, 0.4), (2000, 0.2)]
+MULTIPLE_SITES_FT = 250
+
+# SVI RPL_THEMES quartiles: (upper bound, normalized score). Bounds are inclusive.
+svi_scores = [(0.25, 0.00), (0.50, 0.33), (0.75, 0.67), (1.00, 1.00)]
+
+groundwater_scores = {"0 m; emergent": 1.0, "0-1 m; very shallow": 0.8, "1-2 m; shallow": 0.6,
+                      "2-5 m; moderate": 0.4, ">5 m; deep": 0.2}   # anything else (marine/tidal, none) = 0
+
+# Site-condition factors
+cleanup_status_scores = {   # keys are lower-case STATUS text. Not listed = no data.
+    # open or pending agency action
+    "active": 1.0, "open - inactive": 1.0, "open - site assessment": 1.0, "inactive - needs evaluation": 1.0,
+    "open - remediation": 1.0, "open - assessment & interim remedial action": 1.0,
+    "inactive - action required": 1.0, "refer: rwqcb": 1.0, "refer: other agency": 1.0,
+    "refer: rcra": 1.0, "refer: 1248 local agency": 1.0, "refer: epa": 1.0,
+    # remediated, long-term monitoring or operation and maintenance
+    "open - long term management": 0.5, "open - verification monitoring": 0.5,
+    "open - closed/with monitoring": 0.5, "certified / operation & maintenance": 0.5,
+    "certified o&m - land use restrictions only": 0.5,
+    # closed
+    "completed - case closed": 0.0, "no further action": 0.0, "no action required": 0.0,
+    "certified": 0.0, "inactive - withdrawn": 0.0,
+}
+
+# Contaminant ranking: Top-20% ATSDR SPL first (1.0), then the first matching keyword below, else 0.
+spl_top20_file = LOOKUPS / "spl_top20.csv"
+contaminant_keywords = [
+    (r"gasoline", 0.8),
+    (r"chlorinated|solvent|volatile|vinyl chloride|dichloro|trichloro|tetrachloro|ethylene", 0.6),   # VOCs
+    (r"diesel", 0.4),
+    (r"\boil\b", 0.2),
+]
+envirostor_lookup_file = SITES_FOLDER / Envirostor_folder / "lookup_table.txt"   # codes -> contaminant names
+
+
+## Scoring: weights and robustness scenarios. Factor names match the `<factor>_score` columns made by factors.py.
+factor_category = {
+    "cleanup_status": "Site Conditions", "multiple_sites": "Site Conditions", "contaminant": "Site Conditions",
+    "svi": "Social Vulnerability", "school": "Social Vulnerability", "residential": "Social Vulnerability",
+    "green_space": "Opportunity", "opportunity_zone": "Opportunity", "community": "Opportunity",
+    "coastal": "Flood Hazard", "stormwater": "Flood Hazard", "groundwater": "Flood Hazard",
+}
+
+def _by_category(weights):
+    return {factor: weights[category] for factor, category in factor_category.items()}
+
+weights_equal = _by_category({"Site Conditions": 1, "Social Vulnerability": 1, "Opportunity": 1, "Flood Hazard": 1})
+weights_cat_1_2 = _by_category({"Site Conditions": 2, "Social Vulnerability": 2, "Flood Hazard": 2, "Opportunity": 1})
+weights_cat_1_3 = _by_category({"Site Conditions": 3, "Social Vulnerability": 3, "Flood Hazard": 2, "Opportunity": 1})
+weights_factor_1_3 = {factor: 1 for factor in factor_category}
+weights_factor_1_3.update({f: 3 for f in ["multiple_sites", "contaminant", "school", "residential", "svi", "stormwater"]})
+weights_factor_1_3.update({f: 2 for f in ["coastal", "groundwater", "cleanup_status"]})
+
+# (label, score used where data is missing: 0 = assume no risk, 1 = assume highest risk, weights)
+scenarios = [
+    ("Equal weighting", 0, weights_equal), ("Equal weighting", 1, weights_equal),
+    ("1-2 weighting by category", 0, weights_cat_1_2), ("1-2 weighting by category", 1, weights_cat_1_2),
+    ("1-3 weighting by category", 0, weights_cat_1_3), ("1-3 weighting by category", 1, weights_cat_1_3),
+    ("1-3 weighting by factor", 0, weights_factor_1_3), ("1-3 weighting by factor", 1, weights_factor_1_3),
+]
