@@ -22,6 +22,13 @@ CLIP_MARGIN_FT = 5280       # layers are kept this far beyond the buffer; must e
 # Site types left out
 EXCLUDE_SITE_TYPES = ["Non-Case Information", "Sampling Point - Public", "Single-Walled UST"]
 
+# Optional: score a fixed list of sites instead of selecting them by buffer (for example, to reproduce a
+# published list). Give a CSV with one row per site. SITE_LIST_COLUMNS renames its columns to the standard
+# names: SITE NAME, GLOBAL_ID, SITE_TYPE, STATUS, ADDRESS, CITY, LATITUDE, LONGITUDE, POTENTIAL_CONTAMINANT,
+# POTENTIAL_MEDIA. Leave SITE_LIST_FILE = None to select sites from the downloads (the normal run).
+SITE_LIST_FILE = None       # e.g. INPUTS / "baseline" / "Site_data_428.csv"
+SITE_LIST_COLUMNS = {}      # e.g. {"GLOBAL ID": "GLOBAL_ID", "Potential Contaminant": "POTENTIAL_CONTAMINANT"}
+
 # Where each map layer comes from. A source is a shapefile or GeoJSON:
 #     {"path": INPUTS / "schools.shp"}
 # or one layer of a geodatabase:
