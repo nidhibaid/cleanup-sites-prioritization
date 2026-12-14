@@ -199,3 +199,12 @@ scenarios = [
     ("1-3 weighting by category", 0, weights_cat_1_3), ("1-3 weighting by category", 1, weights_cat_1_3),
     ("1-3 weighting by factor", 0, weights_factor_1_3), ("1-3 weighting by factor", 1, weights_factor_1_3),
 ]
+
+## Robustness test of the method choices (robustness.py). See docs/ROBUSTNESS_SPEC.md.
+TEST_MULTIPLE_SITES_FT = [250, 1000]            # another site within this distance = 1
+TEST_DISTANCE_METHODS = ["fixed", "graded"]     # fixed = 1 within FIXED_DISTANCE_FT, else 0. graded = distance_scores above
+FIXED_DISTANCE_FT = 1000
+TEST_NO_DATA_SCORES = [0, 0.5, 1]
+TEST_FLOOD_WEIGHT = True                        # False leaves out the optional flood weight test
+weights_flood_2 = _by_category({"Site Conditions": 1, "Social Vulnerability": 1, "Opportunity": 1, "Flood Hazard": 2})
+TOP_FRACTION = 0.10                             # priority group = top 10% of sites
