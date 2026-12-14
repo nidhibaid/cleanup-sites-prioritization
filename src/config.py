@@ -208,3 +208,8 @@ TEST_NO_DATA_SCORES = [0, 0.5, 1]
 TEST_FLOOD_WEIGHT = True                        # False leaves out the optional flood weight test
 weights_flood_2 = _by_category({"Site Conditions": 1, "Social Vulnerability": 1, "Opportunity": 1, "Flood Hazard": 2})
 TOP_FRACTION = 0.10                             # priority group = top 10% of sites
+
+## Final method, chosen after the robustness test. Used by final_rankings.py.
+FINAL_MULTIPLE_SITES_FT = 250
+FINAL_DISTANCE_METHOD = "graded"
+FINAL_NO_DATA_SCORE = 0.5
