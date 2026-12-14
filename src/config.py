@@ -45,7 +45,8 @@ PROJECT_AREA = {"path": INPUTS_GDB, "layer": "ProjectArea_Project", "name_field"
 LAYERS = {
     "svi": {"path": INPUTS_GDB, "layer": "BlockGroup_SVI_BayArea_Project", "field": "RPL_THEMES"},   # CDC percentile, 0-1
     "stormwater": {"path": INPUTS_GDB, "layer": "BSPolyDissolved_integer_Project"},                  # any polygon = flooding
-    "groundwater": {"path": INPUTS_GDB, "layer": "San_Mateo_mhhw_noghb_slr0p00m_Kh0p1mday_wtbins_Project", "field": "wtdepth"},
+    # San Mateo and Santa Clara counties combined (USGS, doi.org/10.5066/P9H5PBXP). One county alone misses Palo Alto.
+    "groundwater": {"path": INPUTS / "groundwater" / "San_Mateo_Santa_Clara_mhhw_noghb_slr0p00m_Kh0p1mday_wtbins.shp", "field": "wtdepth"},
     "school": {"path": INPUTS_GDB, "layer": "Landmarks_School_Project"},
     "residential": {"path": INPUTS_GDB, "layer": "AllResidentialZones_Project"},
     "green_space": {"path": INPUTS_GDB, "layer": "Landmarks_Park_Project"},
