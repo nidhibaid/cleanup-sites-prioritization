@@ -146,6 +146,7 @@ cleanup_status_scores = {   # keys are lower-case STATUS text. Not listed = no d
     "open - long term management": 0.5, "open - verification monitoring": 0.5,
     "open - closed/with monitoring": 0.5, "certified / operation & maintenance": 0.5,
     "certified o&m - land use restrictions only": 0.5,
+    "completed - case closed - land use restrictions": 0.5,     # contamination may remain
     # closed
     "completed - case closed": 0.0, "no further action": 0.0, "no action required": 0.0,
     "certified": 0.0, "inactive - withdrawn": 0.0,

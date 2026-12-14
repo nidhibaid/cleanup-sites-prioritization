@@ -44,7 +44,9 @@ def svi_score(value):
 
 def cleanup_status_score(status):
     """Open/pending = 1, remediated or long-term monitoring = 0.5, closed = 0. Unknown status = NaN (no data)."""
-    status = str(status).lower().strip().replace(" - land use restrictions", "")
+    status = str(status).lower().strip()
+    if status not in cg.cleanup_status_scores:      # not listed as written: ignore the land use restrictions note
+        status = status.replace(" - land use restrictions", "")
     return cg.cleanup_status_scores.get(status, np.nan)
 
 
