@@ -31,7 +31,8 @@ data/                 (not in git)
     <MMDDYYYY>_sites/GeoTrackerDownload/
     ...your map layers (geodatabase, shapefiles, GeoJSON)
   interim/            made by the code, safe to delete
-  outputs/            final tables and map
+  outputs/            final tables and map from the latest run
+  runs/               saved copies of results, one folder per experiment: <date>_<name>
 lookups/              small reference tables (ATSDR top-20% substance list)
 src/                  the code
 ```
@@ -57,5 +58,11 @@ src/                  the code
    A layer with 0 features usually means the wrong file or one that does not cover your area.
 
 Score tables, weights and scenarios are further down in `config.py` and can be changed there.
+
+`uv run src/export_excel.py` rebuilds the scoring in Excel, with formulas, to check the code by hand. Each run saves a new
+dated file in `data/outputs/excel/`. Its "Read Me" tab shows which CSV each tab comes from.
+
+`main.py` overwrites the results each time. To keep them, run `uv run src/save_run.py <name>` afterwards. It copies the
+results, an Excel version and the settings used to `data/runs/<date>_<name>/`.
 
 `src/qaqc_sites.py` compares the site list with the original San Mateo analysis and is not part of the main run.

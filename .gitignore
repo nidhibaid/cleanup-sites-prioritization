@@ -11,3 +11,6 @@ original_scripts
 
 # Virtual environments
 .venv
+
+# Kept on this computer only
+analysis_log
