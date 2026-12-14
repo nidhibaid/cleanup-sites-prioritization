@@ -1,21 +1,40 @@
 """Step 3: combine the factor scores into a total score for each of the 8 robustness scenarios.
 
 total score = sum over factors of (weight x normalized score). Missing scores are replaced by the
-scenario's no-data value (0 or 1). Run `uv run scoring.py` to write data/outputs/site_scores.csv.
+scenario's no-data value (0 or 1). Run `uv run scoring.py` to write:
+  data/interim/scenario_factor_scores.csv   each factor's weighted score in each scenario, before summing
+  data/outputs/site_scores.csv              total score and rank per scenario, and the mean rank
 """
 import os
 import pandas as pd
 import config as cg
 
 
-def score_sites(factors):
-    """Add score_1..score_8 and rank_1..rank_8 (rank 1 = highest priority), plus mean_rank."""
-    result = factors.copy()
+def scenario_scores(factors):
+    """Each factor's weighted score in each scenario: one row per site per scenario.
+
+    weighted score = weight x normalized score, with missing scores replaced by the scenario's no-data value.
+    `total` is the sum across the factor columns.
+    """
+    tables = []
     for i, (label, no_data_value, weights) in enumerate(cg.scenarios, start=1):
-        total = 0
+        table = factors[["GLOBAL_ID", "SITE NAME"]].copy()
+        table["scenario"] = i
+        table["weighting"] = label
+        table["no_data_value"] = no_data_value
         for factor, weight in weights.items():
-            total = total + weight * factors[f"{factor}_score"].fillna(no_data_value)
-        result[f"score_{i}"] = total.round(2)
+            table[factor] = weight * factors[f"{factor}_score"].fillna(no_data_value)
+        table["total"] = table[list(weights)].sum(axis=1).round(3)
+        tables.append(table)
+    return pd.concat(tables, ignore_index=True)
+
+
+def score_sites(factors, by_scenario=None):
+    """Add score_1..score_N and rank_1..rank_N (rank 1 = highest priority), plus mean_rank."""
+    by_scenario = scenario_scores(factors) if by_scenario is None else by_scenario
+    result = factors.copy()
+    for i in range(1, len(cg.scenarios) + 1):
+        result[f"score_{i}"] = by_scenario.loc[by_scenario["scenario"] == i, "total"].to_numpy()
         result[f"rank_{i}"] = result[f"score_{i}"].rank(ascending=False, method="min").astype(int)
     rank_columns = [f"rank_{i}" for i in range(1, len(cg.scenarios) + 1)]
     result["mean_rank"] = result[rank_columns].mean(axis=1).round(1)
@@ -28,7 +47,9 @@ def main():
     if missing:
         raise KeyError(f"No score column for {missing}. Add the layer to LAYERS in config.py, "
                        f"or remove the factor from factor_category.")
-    scores = score_sites(factors)
+    by_scenario = scenario_scores(factors)
+    by_scenario.to_csv(os.path.join(cg.INTERIM, "scenario_factor_scores.csv"), index=False)
+    scores = score_sites(factors, by_scenario)
     os.makedirs(cg.OUTPUTS, exist_ok=True)
     out = os.path.join(cg.OUTPUTS, "site_scores.csv")
     scores.sort_values("mean_rank").to_csv(out, index=False)
