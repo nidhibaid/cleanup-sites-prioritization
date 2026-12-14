@@ -181,6 +181,16 @@ weights_factor_1_3 = {factor: 1 for factor in factor_category}
 weights_factor_1_3.update({f: 3 for f in ["multiple_sites", "contaminant", "school", "residential", "svi", "stormwater"]})
 weights_factor_1_3.update({f: 2 for f in ["coastal", "groundwater", "cleanup_status"]})
 
+# Community survey weights: factor -> (Method 1 overall scaled, Method 2 index scaled, Method 3 binned).
+# Survey names that differ: "within neighborhood" = community, "potential for development" = opportunity_zone.
+# The survey's "site type" (0.4, 0.3, 0.35) is left out because it is not one of the 12 factors scored here.
+survey_weights = {
+    "contaminant": (1.0, 1.0, 1.0), "school": (1.0, 1.0, 1.0), "svi": (0.9, 0.9, 1.0),
+    "groundwater": (0.8, 0.8, 0.7), "community": (0.8, 0.8, 0.7), "cleanup_status": (0.8, 0.7, 0.7),
+    "stormwater": (0.7, 0.8, 0.7), "coastal": (0.7, 0.7, 0.7), "residential": (0.7, 0.7, 0.7),
+    "multiple_sites": (0.6, 0.6, 0.7), "green_space": (0.3, 0.4, 0.35), "opportunity_zone": (0.3, 0.4, 0.35),
+}
+
 # (label, score used where data is missing: 0 = assume no risk, 1 = assume highest risk, weights)
 scenarios = [
     ("Equal weighting", 0, weights_equal), ("Equal weighting", 1, weights_equal),

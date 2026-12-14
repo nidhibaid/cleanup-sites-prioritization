@@ -59,6 +59,10 @@ src/                  the code
 
 Score tables, weights and scenarios are further down in `config.py` and can be changed there.
 
+`site_scores.csv` has two kinds of ranking. `survey_rank_1` to `survey_rank_3` use the community survey weights
+(one per survey method). `rank_1` to `rank_8` and `mean_rank` test other weights, to show how stable the ranking is.
+`ranking_summary.csv` has only the ranks. Its `best_rank`, `worst_rank` and `scenarios_in_top` cover the 8 test scenarios.
+
 `uv run src/export_excel.py` rebuilds the scoring in Excel, with formulas, to check the code by hand. Each run saves a new
 dated file in `data/outputs/excel/`. Its "Read Me" tab shows which CSV each tab comes from.
 

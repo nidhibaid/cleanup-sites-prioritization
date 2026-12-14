@@ -13,7 +13,7 @@ import config as cg
 from export_excel import build
 
 FILES = [cg.INTERIM / "sites_clean.csv", cg.INTERIM / "site_factors.csv",
-         cg.INTERIM / "scenario_factor_scores.csv",
+         cg.INTERIM / "scenario_factor_scores.csv", cg.INTERIM / "survey_factor_scores.csv",
          cg.OUTPUTS / "site_scores.csv", cg.OUTPUTS / "ranking_summary.csv", cg.OUTPUTS / "priority_map.png",
          cg.REPO_ROOT / "src" / "config.py"]
 

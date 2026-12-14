@@ -14,11 +14,12 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter as col
 
 import config as cg
+from scoring import survey_scenarios
 
 FACTORS = list(cg.factor_category)
-RUNS = cg.scenarios
-TOTALS = [f"score_{i}" for i in range(1, 9)]
-RANKS = [f"rank_{i}" for i in range(1, 9)]
+RUNS = cg.scenarios + survey_scenarios()        # runs 1-8 = scenarios, 9-11 = survey methods
+TOTALS = [f"score_{i}" for i in range(1, 9)] + [f"survey_score_{i}" for i in (1, 2, 3)]
+RANKS = [f"rank_{i}" for i in range(1, 9)] + [f"survey_rank_{i}" for i in (1, 2, 3)]
 GIS_COLUMNS = ["school_dist_ft", "residential_dist_ft", "green_space_dist_ft", "opportunity_zone_dist_ft",
                "nearest_site_ft", "svi_value", "in_project_area", "coastal_scenario", "stormwater_score", "groundwater_depth"]
 
@@ -29,7 +30,7 @@ TAB_GUIDE = [   # tab, what it holds, where the code saves the same thing, tab i
     ("Site GIS", "Distances, flooding, SVI (pasted)", "data/interim/site_factors.csv", "Site GIS, Nearest Site"),
     ("SPL Flag", "Contaminant names and score (pasted)", "data/interim/site_factors.csv", "SPL Flag"),
     ("Site Prioritization", "Each factor's 0-1 score, before weights (formulas)", "data/interim/site_factors.csv, *_score columns", "Site Prioritization"),
-    ("Weighted Factors", "Each factor's score x weight for one run. Change the yellow cell to pick the run (formulas)", "data/interim/scenario_factor_scores.csv", "Site Prioritization"),
+    ("Weighted Factors", "Each factor's score x weight for one run. Change the yellow cell to pick the run (formulas)", "data/interim/scenario_factor_scores.csv, survey_factor_scores.csv", "Site Prioritization"),
     ("RobustnessSummary", "Totals and ranks for every run (formulas)", "data/outputs/site_scores.csv, ranking_summary.csv", "RobustnessSummary - WeightAdj"),
     ("Code Results", "The code's totals and ranks (pasted)", "data/outputs/site_scores.csv", "none"),
     ("Code Factor Scores", "The code's 0-1 factor scores (pasted)", "data/interim/site_factors.csv", "none"),
@@ -152,9 +153,9 @@ def build(path):
 
     # Score x weight for the run typed in the yellow cell
     weighted = book.create_sheet("Weighted Factors")
-    write(weighted, names.reindex(columns=list(names.columns) + FACTORS + ["total", None, "Run (1-8)"]))
+    write(weighted, names.reindex(columns=list(names.columns) + FACTORS + ["total", None, "Run (1-11)"]))
     run_cell = f"{col(len(FACTORS) + 6)}2"
-    weighted[run_cell] = 1
+    weighted[run_cell] = 9
     weighted[run_cell].fill = PatternFill("solid", fgColor="FFFF00")
     for r in rows:
         for j in range(4, 4 + len(FACTORS)):

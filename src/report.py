@@ -52,7 +52,8 @@ def draw_map(scores, path):
 def main():
     scores = pd.read_csv(os.path.join(cg.OUTPUTS, "site_scores.csv"))
     scores, top_n = add_stability(scores)
-    columns = ["GLOBAL_ID", "SITE NAME", "STATUS", "community", "mean_rank", "best_rank", "worst_rank", "scenarios_in_top"]
+    columns = ["GLOBAL_ID", "SITE NAME", "STATUS", "community", "survey_rank_1", "survey_rank_2", "survey_rank_3",
+               "mean_rank", "best_rank", "worst_rank", "scenarios_in_top"]
     summary = scores.sort_values(["mean_rank"])[columns]
     summary.to_csv(os.path.join(cg.OUTPUTS, "ranking_summary.csv"), index=False)
 
