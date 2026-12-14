@@ -49,10 +49,10 @@ def cleanup_status_score(status):
 
 
 def decode_contaminants(text, code_names):
-    """EnviroStor lists numeric codes (e.g. 30013); replace them with names. GeoTracker text is already names."""
+    """EnviroStor lists numeric codes of 5 to 7 digits (e.g. 30013); replace them with names. GeoTracker text is already names."""
     if pd.isna(text):
         return text
-    return re.sub(r"\b\d{5}\b", lambda m: code_names.get(m.group(), m.group()), text)
+    return re.sub(r"\b\d{5,7}\b", lambda m: code_names.get(m.group(), m.group()), text)
 
 
 def contaminant_score(text, spl_names, closed_lust):
@@ -61,6 +61,7 @@ def contaminant_score(text, spl_names, closed_lust):
         return np.nan
     if closed_lust:
         return 0.0
+    text = " ".join(text.split())    # tidy spaces, including non-breaking spaces copied from Excel
     names = [n.strip(" *") for n in re.split(r"\s*/\s*|,\s+|;\s*", text.lower())]
     if any(n in spl_names for n in names):
         return 1.0
@@ -93,7 +94,7 @@ def add_factors(sites):
     spl_names = set(pd.read_csv(cg.spl_top20_file)["name"])
     sites["contaminants"] = sites["POTENTIAL_CONTAMINANT"].map(lambda t: decode_contaminants(t, code_names))
     sites["cleanup_status_score"] = sites["STATUS"].map(cleanup_status_score)
-    closed_lust = (sites["SITE_TYPE"] == "LUST Cleanup Site") & (sites["cleanup_status_score"] == 0)
+    closed_lust = (sites["SITE_TYPE"].astype(str).str.lower() == "lust cleanup site") & (sites["cleanup_status_score"] == 0)
     sites["contaminant_score"] = [contaminant_score(t, spl_names, c) for t, c in zip(sites["contaminants"], closed_lust)]
 
     # Community importance
